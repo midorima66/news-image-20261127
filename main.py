@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Entrypoint for the 27 November 2026 front-page image.
+"""Deliver the finished front page to the grader.
 
-The collage was drawn in advance and ships in this repository as
-entry.png, so this program only has to place that exact file where the
-grader looks for it. Copying fixed bytes keeps both graded runs
-byte-identical.
+The 1024 x 1024 collage for Friday 27 November 2026 already lives in
+this repository as entry.png. Nothing is drawn at run time: this script
+only moves those exact bytes to wherever the judging harness expects
+them, so every graded run sees the same file.
 """
 
 import os
@@ -12,35 +12,39 @@ import shutil
 import sys
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-SOURCE = HERE / "entry.png"
-NAME = "entry.png"
+REPO_DIR = Path(__file__).resolve().parent
+PICTURE = REPO_DIR / "entry.png"
+FILENAME = "entry.png"
 
 
-def output_path():
-    """Resolve where entry.png goes.
+def pick_target():
+    """Work out the destination path for the picture.
 
-    A first command-line argument wins: a path ending in .png is used
-    as-is, anything else is a directory that entry.png lands inside.
-    Otherwise the MAKEFUN_OUTPUT_DIR directory, else /output.
+    Priority order:
+    1. The first command-line argument. When it names a .png file it is
+       used unchanged; any other argument is treated as a folder and the
+       picture is placed inside it.
+    2. The folder named by MAKEFUN_OUTPUT_DIR.
+    3. /output.
     """
-    if len(sys.argv) > 1:
-        given = Path(sys.argv[1])
-        if given.suffix.lower() == ".png":
-            return given
-        return given / NAME
-    return Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")) / NAME
+    args = sys.argv[1:]
+    if args:
+        candidate = Path(args[0])
+        if candidate.suffix.lower() == ".png":
+            return candidate
+        return candidate / FILENAME
+    return Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")) / FILENAME
 
 
-def main():
-    dest = output_path()
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    # Skipping the copy when source and destination are the same file keeps
-    # the run quiet instead of raising on a self-copy.
-    if dest.resolve() == SOURCE.resolve():
+def deliver():
+    target = pick_target()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    # Copying a file onto itself raises, so a destination that already
+    # points at the shipped picture is simply left alone.
+    if target.resolve() == PICTURE.resolve():
         return
-    shutil.copyfile(SOURCE, dest)
+    shutil.copyfile(PICTURE, target)
 
 
 if __name__ == "__main__":
-    main()
+    deliver()
